@@ -5,7 +5,10 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
@@ -42,6 +45,9 @@ import java.util.UUID;
  */
 public class MainActivity extends Activity {
 
+    private enum Screen { HOME, EDITOR, SETTINGS }
+    private Screen screen = Screen.HOME;
+    private OnBackInvokedCallback backCallback;
     private SharedPreferences prefs;
     private boolean es;
     private int currentDoc = -1;
@@ -66,7 +72,48 @@ public class MainActivity extends Activity {
         super.onCreate(saved);
         prefs = getSharedPreferences("app", MODE_PRIVATE);
         es = prefs.getBoolean("es", false);
+        // Predictive back (targetSdk 35): onBackPressed alone is not
+        // dispatched on Android 15+, so register the system callback.
+        // Both paths funnel into handleBack().
+        if (Build.VERSION.SDK_INT >= 33) {
+            backCallback = this::handleBack;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        }
         showHome();
+    }
+
+    // ---------- back navigation ----------
+    // Editor/settings -> home (editor auto-saves first so unsaved work
+    // is preserved); AI dialogs dismiss back to the screen beneath;
+    // home -> exit only.
+    private void handleBack() {
+        if (screen == Screen.EDITOR) {
+            persistIfContent();
+            showHome();
+        } else if (screen == Screen.SETTINGS) {
+            showHome();
+        } else {
+            finish();
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        handleBack();
+    }
+
+    private void persistIfContent() {
+        boolean any = nameInput != null
+                && !nameInput.getText().toString().trim().isEmpty();
+        if (!any) {
+            for (EditText e : inputs.values()) {
+                if (!e.getText().toString().trim().isEmpty()) { any = true; break; }
+            }
+        }
+        // Existing documents always persist (even if cleared on purpose);
+        // a brand-new untouched form creates no empty document.
+        if (any || currentDoc >= 0) persist();
     }
 
     // ---------- storage ----------
@@ -96,6 +143,7 @@ public class MainActivity extends Activity {
     }
 
     private void showHome() {
+        screen = Screen.HOME;
         currentDoc = -1;
         inputs.clear();
         LinearLayout col = root();
@@ -188,9 +236,10 @@ public class MainActivity extends Activity {
     }
 
     private void showAdvancedSettings() {
+        screen = Screen.SETTINGS;
         LinearLayout col = root();
         Button back = Ui.secondary(this, t("← Back", "← Atrás"));
-        back.setOnClickListener(v -> showHome());
+        back.setOnClickListener(v -> handleBack());
         col.addView(back, Ui.matchWrap(this, 0));
         col.addView(Ui.title(this, t("Advanced settings",
                 "Ajustes avanzados")));
@@ -304,6 +353,7 @@ public class MainActivity extends Activity {
 
     // ---------- editor ----------
     private void openEditor(int idx) {
+        screen = Screen.EDITOR;
         currentDoc = idx;
         inputs.clear();
         JSONObject doc = idx >= 0 ? docs().optJSONObject(idx) : null;
@@ -313,7 +363,7 @@ public class MainActivity extends Activity {
 
         LinearLayout col = root();
         Button back = Ui.secondary(this, t("← Back", "← Atrás"));
-        back.setOnClickListener(v -> showHome());
+        back.setOnClickListener(v -> handleBack());
         col.addView(back, Ui.matchWrap(this, 0));
         col.addView(Ui.title(this, es ? AppConfig.TITLE_ES : AppConfig.TITLE_EN));
 
