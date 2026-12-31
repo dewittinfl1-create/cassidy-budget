@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fleet icon v2 blue: sky-blue glyph, amber #FFC24B accent, navy background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#38BDF8" android:pathData="M54,27 A27,27 0 1,0 81,54 L54,54 Z"/><circle android:fillColor="#FFC24B" cx="74" cy="34" r="5"/>
+</vector>
