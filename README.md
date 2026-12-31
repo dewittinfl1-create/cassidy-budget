@@ -37,9 +37,9 @@ Educational budgeting tool only — not financial advice.
 ## Requirements
 
 - Android 12 (API 31) or newer.
-- Package `com.dewitt.cassidybudget`, version 1.1 (versionCode 2).
+- Package `com.dewitt.cassidybudget`, version 1.1.1 (versionCode 3).
 - Release APK SHA-256:
-  `36e157816d0867669d95a1b30c69714538669fc08d51572c5a0d2dc68f529a5d`
+  `eabfbba6ad0181b79397585bf7991dc5959bbaf17f158154216e38474048d4cc`
 
 ## Building
 
